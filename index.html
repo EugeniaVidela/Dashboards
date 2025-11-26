@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Bioestadística - Docentes</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuración de Tailwind para usar la fuente Inter -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc; /* Fondo suave */
+        }
+        /* Color principal de la aplicación: Indigo / Cian oscuro */
+        .color-primary {
+            background-color: #3b82f6; /* Azul base */
+        }
+        
+        /* Estilos personalizados para la navegación activa (Indigo) */
+        .nav-button.active {
+            background-color: #4f46e5; /* Indigo-600 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+        }
+        /* Estilos para que el SVG ocupe todo el contenedor */
+        .chart-container svg {
+            width: 100%;
+            height: 100%;
+        }
+        /* Clase para destacar el panel de filtros cuando están activos (Indigo) */
+        #filters.active-filters {
+            border: 2px solid #4f46e5; /* Indigo-600 para el borde de alerta */
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.2), 0 4px 6px -2px rgba(79, 70, 229, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header / Título Principal (Indigo) -->
+    <header class="bg-white shadow-md p-4 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">
+                <span class="text-indigo-600">Bioestadística</span> | Rendimiento Estudiantil
+            </h1>
+            <div class="mt-2 md:mt-0">
+                <span class="text-sm text-gray-500">
+                    <span class="font-semibold">Período:</span> 2021 - Actualidad
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal: Navegación y Dashboard -->
+    <main class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-6">
+
+        <!-- 1. Controles de Filtrado (Panel Superior) -->
+        <section id="filters" class="bg-white p-4 mb-6 rounded-xl shadow-lg border border-gray-100 transition duration-300">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-2">Filtros de Análisis</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                
+                <!-- Filtro de Año de Cursada -->
+                <div>
+                    <label for="filter-year" class="block text-xs font-medium text-gray-600 mb-1">Año de Cursada</label>
+                    <select id="filter-year" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="all">Todos</option>
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                        <option value="2023">2023</option>
+                        <option value="2022">2022</option>
+                        <option value="2021">2021</option>
+                    </select>
+                </div>
+
+                <!-- Filtro de Condición Final -->
+                <div>
+                    <label for="filter-condition" class="block text-xs font-medium text-gray-600 mb-1">Condición Final</label>
+                    <select id="filter-condition" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="all">Todas</option>
+                        <option value="Promocionado">Promocionado</option>
+                        <option value="Regular">Regular</option>
+                        <option value="Libre">Libre</option>
+                        <option value="Ausente">No Presentado</option>
+                    </select>
+                </div>
+
+                <!-- Filtro de Recurrente -->
+                <div>
+                    <label for="filter-recurrent" class="block text-xs font-medium text-gray-600 mb-1">Es Recursante</label>
+                    <select id="filter-recurrent" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="all">Ambos</option>
+                        <option value="yes">Sí</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
+
+                <!-- Placeholder para Slider de Notas (P1 Promedio) -->
+                <div class="col-span-2 md:col-span-3 lg:col-span-3">
+                    <label for="filter-notes-range" class="block text-xs font-medium text-gray-600 mb-1">Rango Nota P. Parciales (0-10)</label>
+                    <input type="range" id="filter-notes-range" min="0" max="10" step="1" value="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    <span id="notes-value" class="text-sm font-medium text-indigo-600 mt-1 block text-right">Mínimo: 5</span>
+                </div>
+            </div>
+            
+        </section>
+
+        <!-- 2. Navegación por Secciones (Pestañas) -->
+        <nav class="flex space-x-2 p-1 mb-6 bg-white rounded-xl shadow-lg border border-gray-100" role="tablist">
+            <button id="tab-A" onclick="showSection('section-A')" class="nav-button active px-4 py-2 text-sm font-medium rounded-lg transition duration-150 ease-in-out text-gray-600 hover:bg-gray-100" role="tab" aria-selected="true">
+                A. Panorama General (Overview)
+            </button>
+            <button id="tab-B" onclick="showSection('section-B')" class="nav-button px-4 py-2 text-sm font-medium rounded-lg transition duration-150 ease-in-out text-gray-600 hover:bg-gray-100" role="tab" aria-selected="false">
+                B. Desempeño y Dificultad
+            </button>
+            <button id="tab-C" onclick="showSection('section-C')" class="nav-button px-4 py-2 text-sm font-medium rounded-lg transition duration-150 ease-in-out text-gray-600 hover:bg-gray-100" role="tab" aria-selected="false">
+                C. Proyección y Riesgo
+            </button>
+        </nav>
+
+        <!-- 3. Contenedores de las Secciones (Content) -->
+
+        <!-- SECCIÓN A: Panorama General -->
+        <section id="section-A" class="dashboard-section space-y-6">
+            <h2 class="sr-only">Panorama General</h2>
+            
+            <!-- Bloque de Métricas Clave (Cards) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <!-- Tasa de Promoción (Éxito -> Esmeralda/Verde) -->
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-emerald-500 transition duration-300 hover:shadow-xl">
+                    <p class="text-sm font-medium text-gray-500">Tasa de Promoción</p>
+                    <p id="metric-A1-value" class="text-3xl font-bold text-gray-900 mt-1">45%</p>
+                    <p id="metric-A1-delta" class="text-xs text-emerald-500 mt-1">▲ +5% vs Año anterior</p>
+                </div>
+                <!-- Regulares Pendientes (Atención -> Dorado/Amarillo) -->
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-amber-500 transition duration-300 hover:shadow-xl">
+                    <p class="text-sm font-medium text-gray-500">Regulares Pendientes</p>
+                    <p id="metric-A2-value" class="text-3xl font-bold text-gray-900 mt-1">120</p>
+                    <p class="text-xs text-amber-600 mt-1">Estudiantes sin cierre</p>
+                </div>
+                <!-- Asistencia Promedio (Bueno/Neutro -> Cian) -->
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-cyan-500 transition duration-300 hover:shadow-xl">
+                    <p class="text-sm font-medium text-gray-500">Asistencia Promedio</p>
+                    <p id="metric-A3-value" class="text-3xl font-bold text-gray-900 mt-1">89.5%</p>
+                    <p class="text-xs text-gray-500 mt-1">Mediana: 92%</p>
+                </div>
+                <!-- Tasa de Recursantes (Riesgo/Alerta -> Rojo/Rose) -->
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-rose-500 transition duration-300 hover:shadow-xl">
+                    <p class="text-sm font-medium text-gray-500">Tasa de Recursantes</p>
+                    <p id="metric-A4-value" class="text-3xl font-bold text-gray-900 mt-1">15%</p>
+                    <p class="text-xs text-rose-500 mt-1">Identificar cohorte con mayor riesgo</p>
+                </div>
+            </div>
+
+            <!-- Gráficos de Sección A -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Evolución y Estado (Gráfico de Barras Apiladas) -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Proporción de Condición Final por Año de Cursada</h3>
+                    <div id="chart-A1" class="h-64 chart-container">
+                        <!-- SVG de Gráfico de Barras Apiladas (Estatíco) -->
+                        <svg viewBox="0 0 400 200">
+                            <!-- Ejes -->
+                            <line x1="50" y1="170" x2="380" y2="170" stroke="#333" stroke-width="1"/>
+                            <line x1="50" y1="20" x2="50" y2="170" stroke="#333" stroke-width="1"/>
+                            <!-- Barras Apiladas (Colores Semánticos: Promocionado, Regular, Libre) -->
+                            <!-- 2021 -->
+                            <rect x="70" y="100" width="30" height="70" fill="#059669"/> <!-- Promoción (Emerald) -->
+                            <rect x="70" y="75" width="30" height="25" fill="#fbbf24"/> <!-- Regular (Amber) -->
+                            <rect x="70" y="50" width="30" height="25" fill="#f43f5e"/> <!-- Libre (Rose) -->
+                            <text x="85" y="185" font-size="12" text-anchor="middle">2021</text>
+                            
+                            <!-- 2022 -->
+                            <rect x="150" y="110" width="30" height="60" fill="#059669"/> 
+                            <rect x="150" y="70" width="30" height="40" fill="#fbbf24"/> 
+                            <rect x="150" y="50" width="30" height="20" fill="#f43f5e"/>
+                            <text x="165" y="185" font-size="12" text-anchor="middle">2022</text>
+                            
+                            <!-- 2023 -->
+                            <rect x="230" y="90" width="30" height="80" fill="#059669"/> 
+                            <rect x="230" y="60" width="30" height="30" fill="#fbbf24"/> 
+                            <rect x="230" y="40" width="30" height="20" fill="#f43f5e"/>
+                            <text x="245" y="185" font-size="12" text-anchor="middle">2023</text>
+
+                            <!-- Leyenda -->
+                            <rect x="300" y="50" width="10" height="10" fill="#059669"/>
+                            <text x="315" y="58" font-size="12">Promocionado</text>
+                            <rect x="300" y="70" width="10" height="10" fill="#fbbf24"/>
+                            <text x="315" y="78" font-size="12">Regular</text>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Distribución de Asistencia -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Distribución de Porcentaje de Asistencia</h3>
+                    <div id="chart-A2" class="h-64 chart-container">
+                        <!-- SVG de Histograma (Cian) -->
+                        <svg viewBox="0 0 400 200">
+                            <!-- Ejes -->
+                            <line x1="50" y1="170" x2="380" y2="170" stroke="#333" stroke-width="1"/>
+                            <line x1="50" y1="20" x2="50" y2="170" stroke="#333" stroke-width="1"/>
+                            <!-- Barras del Histograma (Asistencia - Cian) -->
+                            <rect x="60" y="150" width="40" height="20" fill="#06b6dd"/>
+                            <rect x="110" y="130" width="40" height="40" fill="#06b6d4"/>
+                            <rect x="160" y="100" width="40" height="70" fill="#06b6d4"/>
+                            <rect x="210" y="60" width="40" height="110" fill="#06b6d4"/>
+                            <rect x="260" y="110" width="40" height="60" fill="#06b6d4"/>
+                            <rect x="310" y="140" width="40" height="30" fill="#06b6d4"/>
+
+                            <!-- Línea de Mediana (Rojo) -->
+                            <line x1="230" y1="20" x2="230" y2="170" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4, 2"/>
+                            <text x="230" y="15" font-size="12" fill="#f43f5e" text-anchor="middle">Mediana</text>
+
+                            <!-- Etiquetas del Eje X -->
+                            <text x="80" y="185" font-size="12" text-anchor="middle">50-60%</text>
+                            <text x="230" y="185" font-size="12" text-anchor="middle">90-100%</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN B: Desempeño y Dificultad (Oculta por defecto) -->
+        <section id="section-B" class="dashboard-section hidden space-y-6">
+            <h2 class="sr-only">Desempeño y Dificultad</h2>
+            
+            <!-- Cards de Métricas B -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-indigo-500">
+                    <p class="text-sm font-medium text-gray-500">Promedio Parcial 1</p>
+                    <p id="metric-B1-value" class="text-3xl font-bold text-gray-900 mt-1">6.8</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-purple-500">
+                    <p class="text-sm font-medium text-gray-500">Promedio Final Aprobado</p>
+                    <p id="metric-B2-value" class="text-3xl font-bold text-gray-900 mt-1">7.4</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-rose-500">
+                    <p class="text-sm font-medium text-gray-500">Estudiantes con 3+ Desaprobados</p>
+                    <p id="metric-B3-value" class="text-3xl font-bold text-gray-900 mt-1">12%</p>
+                </div>
+            </div>
+
+            <!-- Gráficos de Sección B -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Comparación de Dificultad (Box Plot) -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Comparación de Rendimiento: Parcial 1 vs. Parcial 2</h3>
+                    <div id="chart-B1-content" class="h-64 chart-container">
+                        <!-- SVG de Box Plot (Indigo/Violeta) -->
+                        <svg viewBox="0 0 400 200">
+                            <!-- Ejes -->
+                            <line x1="50" y1="170" x2="380" y2="170" stroke="#333" stroke-width="1"/>
+                            <line x1="50" y1="20" x2="50" y2="170" stroke="#333" stroke-width="1"/>
+                            <text x="50" y="160" font-size="12" text-anchor="end">0</text>
+                            <text x="50" y="50" font-size="12" text-anchor="end">10</text>
+                            
+                            <!-- Box Plot P1 (Indigo) -->
+                            <rect x="80" y="80" width="50" height="50" fill="#818cf8" stroke="#4f46e5" stroke-width="2"/>
+                            <line x1="105" y1="130" x2="105" y2="150" stroke="#4f46e5" stroke-width="2"/> <!-- Mínimo -->
+                            <line x1="105" y1="50" x2="105" y2="80" stroke="#4f46e5" stroke-width="2"/> <!-- Máximo -->
+                            <line x1="80" y1="105" x2="130" y2="105" stroke="#4f46e5" stroke-width="3"/> <!-- Mediana -->
+                            <text x="105" y="185" font-size="12" text-anchor="middle">Parcial 1</text>
+                            
+                            <!-- Box Plot P2 (Violeta) -->
+                            <rect x="250" y="60" width="50" height="60" fill="#d8b4fe" stroke="#a78bfa" stroke-width="2"/>
+                            <line x1="275" y1="120" x2="275" y2="150" stroke="#a78bfa" stroke-width="2"/>
+                            <line x1="275" y1="30" x2="275" y2="60" stroke="#a78bfa" stroke-width="2"/>
+                            <line x1="250" y1="75" x2="300" y2="75" stroke="#a78bfa" stroke-width="3"/>
+                            <text x="275" y="185" font-size="12" text-anchor="middle">Parcial 2</text>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Correlación (Scatter Plot) -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Correlación: Asistencia (%) vs. Nota Promedio de Parciales</h3>
+                    <div id="chart-B2-content" class="h-64 chart-container">
+                        <!-- SVG de Scatter Plot (Rose/Rojo) -->
+                        <svg viewBox="0 0 400 200">
+                            <!-- Ejes -->
+                            <line x1="50" y1="170" x2="380" y2="170" stroke="#333" stroke-width="1"/>
+                            <line x1="50" y1="20" x2="50" y2="170" stroke="#333" stroke-width="1"/>
+                            <text x="50" y="160" font-size="12" text-anchor="end">0</text>
+                            <text x="50" y="25" font-size="12" text-anchor="end">10</text>
+                            <text x="70" y="185" font-size="12" text-anchor="middle">Asistencia 0%</text>
+                            <text x="360" y="185" font-size="12" text-anchor="middle">Asistencia 100%</text>
+
+                            <!-- Puntos (Correlación Positiva - Rose) -->
+                            <circle cx="70" cy="150" r="3" fill="#f43f5e"/>
+                            <circle cx="120" cy="130" r="3" fill="#f43f5e"/>
+                            <circle cx="180" cy="100" r="3" fill="#f43f5e"/>
+                            <circle cx="250" cy="80" r="3" fill="#f43f5e"/>
+                            <circle cx="310" cy="50" r="3" fill="#f43f5e"/>
+                            <circle cx="350" cy="40" r="3" fill="#f43f5e"/>
+                            
+                            <!-- Línea de Tendencia (Regresión - Rose más oscuro) -->
+                            <line x1="60" y1="155" x2="370" y2="35" stroke="#be123c" stroke-width="2" stroke-dasharray="3, 3"/>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Distribución de Frecuencia -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Frecuencia de Intentos de Examen Final</h3>
+                    <div id="chart-B3-content" class="h-64 chart-container">
+                        <!-- SVG de Gráfico de Barras (Violeta) -->
+                        <svg viewBox="0 0 400 200">
+                            <!-- Ejes -->
+                            <line x1="50" y1="170" x2="380" y2="170" stroke="#333" stroke-width="1"/>
+                            <line x1="50" y1="20" x2="50" y2="170" stroke="#333" stroke-width="1"/>
+                            <!-- Barras (Violeta) -->
+                            <rect x="80" y="40" width="50" height="130" fill="#a855f7"/>
+                            <rect x="160" y="100" width="50" height="70" fill="#a855f7"/>
+                            <rect x="240" y="130" width="50" height="40" fill="#a855f7"/>
+                            <rect x="320" y="150" width="50" height="20" fill="#a855f7"/>
+
+                            <!-- Etiquetas del Eje X -->
+                            <text x="105" y="185" font-size="12" text-anchor="middle">0 Desap.</text>
+                            <text x="185" y="185" font-size="12" text-anchor="middle">1 Desap.</text>
+                            <text x="265" y="185" font-size="12" text-anchor="middle">2 Desap.</text>
+                            <text x="345" y="185" font-size="12" text-anchor="middle">3+ Desap.</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN C: Proyección y Riesgo (Oculta por defecto) -->
+        <section id="section-C" class="dashboard-section hidden space-y-6">
+            <h2 class="sr-only">Proyección y Riesgo</h2>
+
+            <!-- Cards de Métricas C -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Tiempo Promedio de Cierre (Neutro/Cian) -->
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-cyan-500">
+                    <p class="text-sm font-medium text-gray-500">Tiempo Promedio de Cierre</p>
+                    <p id="metric-C1-value" class="text-3xl font-bold text-gray-900 mt-1">150 Días</p>
+                    <p class="text-xs text-gray-500 mt-1">Desde Cond. Final hasta Aprobación</p>
+                </div>
+                <!-- Tasa de Éxito en el Final (Éxito -> Esmeralda) -->
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-emerald-500">
+                    <p class="text-sm font-medium text-gray-500">Tasa de Éxito en el Final (Regulares)</p>
+                    <p id="metric-C2-value" class="text-3xl font-bold text-gray-900 mt-1">65%</p>
+                    <p class="text-xs text-emerald-500 mt-1">De los que se presentan</p>
+                </div>
+                <!-- Alerta Temprana (Riesgo -> Rojo/Rose) -->
+                <div class="bg-white p-5 rounded-xl shadow-md border-b-4 border-rose-500">
+                    <p class="text-sm font-medium text-gray-500">Alerta Temprana (P1 o P2 < 5)</p>
+                    <p id="metric-C3-value" class="text-3xl font-bold text-gray-900 mt-1">30%</p>
+                    <p class="text-xs text-rose-500 mt-1">Estudiantes en riesgo</p>
+                </div>
+            </div>
+
+            <!-- Gráficos de Sección C -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Distribución del Tiempo de Cierre -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Distribución del Tiempo de Cierre (Días)</h3>
+                    <div id="chart-C1-content" class="h-64 chart-container">
+                        <!-- SVG de Histograma/Distribución (Cian) -->
+                        <svg viewBox="0 0 400 200">
+                            <!-- Ejes -->
+                            <line x1="50" y1="170" x2="380" y2="170" stroke="#333" stroke-width="1"/>
+                            <line x1="50" y1="20" x2="50" y2="170" stroke="#333" stroke-width="1"/>
+                            <!-- Barras del Histograma (Tiempo en días - Cian) -->
+                            <rect x="60" y="140" width="40" height="30" fill="#06b6d4"/>
+                            <rect x="110" y="110" width="40" height="60" fill="#06b6d4"/>
+                            <rect x="160" y="70" width="40" height="100" fill="#06b6d4"/>
+                            <rect x="210" y="50" width="40" height="120" fill="#06b6d4"/>
+                            <rect x="260" y="100" width="40" height="70" fill="#06b6d4"/>
+                            <rect x="310" y="130" width="40" height="40" fill="#06b6d4"/>
+                            <!-- Etiqueta de la cola larga (riesgo) -->
+                            <text x="350" y="185" font-size="12" text-anchor="end">400+ Días</text>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Rendimiento en el Recorrido (Alerta) -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3">Porcentaje de Notas de Parciales < 5 (Alerta Temprana)</h3>
+                    <div id="chart-C2-content" class="h-64 chart-container">
+                         <!-- SVG de Gráfico de Barras de Alerta (Rose/Magenta) -->
+                        <svg viewBox="0 0 400 200">
+                            <!-- Ejes -->
+                            <line x1="50" y1="170" x2="380" y2="170" stroke="#333" stroke-width="1"/>
+                            <line x1="50" y1="20" x2="50" y2="170" stroke="#333" stroke-width="1"/>
+                            <!-- Nivel de Riesgo (50% - Naranja) -->
+                            <line x1="50" y1="70" x2="380" y2="70" stroke="#f97316" stroke-width="2" stroke-dasharray="4, 4"/>
+                            <text x="45" y="75" font-size="12" fill="#f97316" text-anchor="end">50% Riesgo</text>
+
+                            <!-- Barras (Fuchsia) -->
+                            <rect x="100" y="120" width="60" height="50" fill="#d946ef"/>
+                            <rect x="240" y="90" width="60" height="80" fill="#d946ef"/>
+
+                            <!-- Etiquetas del Eje X -->
+                            <text x="130" y="185" font-size="12" text-anchor="middle">% P1 < 5</text>
+                            <text x="270" y="185" font-size="12" text-anchor="middle">% P2 < 5</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Script para la Interacción de Pestañas y Filtros -->
+    <script>
+        // Función para generar un número aleatorio entero entre min y max (inclusive)
+        const getRandomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+        // Función para generar un número aleatorio con un decimal
+        const getRandomFloat = (min, max) => (Math.random() * (max - min) + min).toFixed(1);
+
+        // Objeto para simular datos de métricas por año
+        const simulatedData = {
+            'all': {
+                A1_promocion: '45%', A2_pendientes: '120', A3_asistencia: '89.5%', A4_recursantes: '15%',
+                B1_p1_avg: '6.8', B2_final_avg: '7.4', B3_desap_3: '12%',
+                C1_cierre: '150 Días', C2_exito: '65%', C3_alerta: '30%',
+            },
+            '2025': {
+                A1_promocion: '55%', A2_pendientes: '90', A3_asistencia: '92.1%', A4_recursantes: '10%',
+                B1_p1_avg: '7.5', B2_final_avg: '8.1', B3_desap_3: '8%',
+                C1_cierre: '85 Días', C2_exito: '75%', C3_alerta: '20%',
+            },
+            '2024': {
+                A1_promocion: '48%', A2_pendientes: '110', A3_asistencia: '88.9%', A4_recursantes: '14%',
+                B1_p1_avg: '6.9', B2_final_avg: '7.2', B3_desap_3: '11%',
+                C1_cierre: '145 Días', C2_exito: '68%', C3_alerta: '28%',
+            },
+            '2023': {
+                A1_promocion: '40%', A2_pendientes: '135', A3_asistencia: '85.4%', A4_recursantes: '18%',
+                B1_p1_avg: '6.1', B2_final_avg: '6.9', B3_desap_3: '16%',
+                C1_cierre: '180 Días', C2_exito: '60%', C3_alerta: '35%',
+            },
+            '2022': {
+                A1_promocion: '42%', A2_pendientes: '130', A3_asistencia: '87.2%', A4_recursantes: '16%',
+                B1_p1_avg: '6.5', B2_final_avg: '7.0', B3_desap_3: '13%',
+                C1_cierre: '165 Días', C2_exito: '63%', C3_alerta: '32%',
+            },
+            '2021': {
+                A1_promocion: '35%', A2_pendientes: '150', A3_asistencia: '83.0%', A4_recursantes: '20%',
+                B1_p1_avg: '5.9', B2_final_avg: '6.5', B3_desap_3: '18%',
+                C1_cierre: '200 Días', C2_exito: '55%', C3_alerta: '40%',
+            }
+        };
+
+        // Función para actualizar las métricas en las tarjetas
+        function updateMetrics(year) {
+            const data = simulatedData[year] || simulatedData['all']; // Usa datos simulados o el total
+
+            // Actualización de Métricas (Sección A)
+            document.getElementById('metric-A1-value').textContent = data.A1_promocion;
+            document.getElementById('metric-A2-value').textContent = data.A2_pendientes;
+            document.getElementById('metric-A3-value').textContent = data.A3_asistencia;
+            document.getElementById('metric-A4-value').textContent = data.A4_recursantes;
+
+            // Actualización de Métricas (Sección B)
+            document.getElementById('metric-B1-value').textContent = data.B1_p1_avg;
+            document.getElementById('metric-B2-value').textContent = data.B2_final_avg;
+            document.getElementById('metric-B3-value').textContent = data.B3_desap_3;
+
+            // Actualización de Métricas (Sección C)
+            document.getElementById('metric-C1-value').textContent = data.C1_cierre;
+            document.getElementById('metric-C2-value').textContent = data.C2_exito;
+            document.getElementById('metric-C3-value').textContent = data.C3_alerta;
+
+            // Nota: La actualización de la delta (ej. ▲ +5% vs Año anterior) es más compleja y se mantendrá estática por ahora.
+        }
+
+
+        // Función para cambiar la sección visible
+        function showSection(sectionId) {
+            document.querySelectorAll('.dashboard-section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            document.getElementById('tab-' + sectionId.slice(-1)).classList.add('active');
+        }
+
+        // Función que verifica si hay filtros aplicados y actualiza la visualización (y eventualmente llama a R/Shiny)
+        function updateDashboardFilters() {
+            const filterContainer = document.getElementById('filters');
+            const year = document.getElementById('filter-year').value;
+            const condition = document.getElementById('filter-condition').value;
+            const recurrent = document.getElementById('filter-recurrent').value;
+            const minNote = document.getElementById('filter-notes-range').value;
+
+            // 1. Lógica para la Alerta Visual
+            let filtersActive = false;
+            // Se considera activo si cualquier filtro es diferente a su valor por defecto ('all' o '5' para la nota)
+            if (year !== 'all' || condition !== 'all' || recurrent !== 'all' || minNote !== '5') {
+                filtersActive = true;
+            }
+
+            if (filtersActive) {
+                filterContainer.classList.add('active-filters');
+            } else {
+                filterContainer.classList.remove('active-filters');
+            }
+            
+            // 2. Ejecutar la lógica de actualización de métricas
+            // Llama a la función de simulación usando el año seleccionado
+            updateMetrics(year); 
+
+            // 3. Aquí es donde integrarías tu lógica de R/Shiny para actualizar los gráficos con los nuevos filtros
+            console.log(`Filtros aplicados (Listo para R): Año=${year}, Condición=${condition}, Recursante=${recurrent}, Nota Mínima=${minNote}`);
+        }
+
+        // Script para actualizar el valor del slider de notas
+        const notesRange = document.getElementById('filter-notes-range');
+        const notesValueSpan = document.getElementById('notes-value');
+        
+        // Listener para el evento 'input' (mientras se arrastra)
+        notesRange.addEventListener('input', (event) => {
+            notesValueSpan.textContent = `Mínimo: ${event.target.value}`;
+        });
+        
+        // Listener para el evento 'change' (cuando se suelta o el valor final)
+        notesRange.addEventListener('change', updateDashboardFilters);
+
+        // Inicializar mostrando la Sección A al cargar
+        document.addEventListener('DOMContentLoaded', () => {
+            showSection('section-A');
+            // Inicializar el valor del slider y los filtros al cargar
+            notesValueSpan.textContent = `Mínimo: ${notesRange.value}`;
+            updateDashboardFilters(); // Esto carga las métricas iniciales ('Todos')
+        });
+        
+        // Asociar la función de filtros a todos los cambios en select
+        document.querySelectorAll('#filters select').forEach(select => {
+            select.addEventListener('change', updateDashboardFilters);
+        });
+
+    </script>
+</body>
+</html>
